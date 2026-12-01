@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f4efe3"><title>Ribbonwright</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f4efe3;color:#302c26;font:16px/1.45 'DM Sans','Segoe UI',sans-serif}main{width:min(100%,790px);margin:auto;padding:clamp(14px,4vw,40px)}header,.commands,.titleline,.statusline{display:flex;gap:12px;align-items:center;justify-content:space-between}.titleline{align-items:baseline;margin:14px 0 0}.titleline h1{font:normal clamp(38px,7vw,64px)/1.05 Georgia,serif;letter-spacing:-.055em;margin:0}.intro{max-width:58ch;margin:12px 0 21px}.boards{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,3vw,24px)}figure{margin:0;background:#fffcf4;border:1px solid #d6cbbb;border-radius:6px;padding:clamp(9px,2.2vw,19px)}figcaption{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px;font-weight:700}.grid{display:grid;gap:2px;aspect-ratio:1;background:#ded8c8;border:3px solid #d2c4ab;border-radius:3px;overflow:hidden}.cell,.swatch{background-color:var(--ink,#eae2d3)}.h{background-image:repeating-linear-gradient(0deg,transparent 0px,transparent 3px,#ffffff34 3px,#ffffff34 4px)}.v{background-image:repeating-linear-gradient(90deg,transparent 0px,transparent 3px,#ffffff34 3px,#ffffff34 4px)}.racks{display:grid;gap:9px;margin:18px 0}.rack{display:flex;flex-wrap:wrap;align-items:center;gap:7px}.rack strong{width:70px;font-size:14px}.rack button{display:inline-flex;gap:6px;align-items:center;padding:7px 10px}.swatch{width:22px;height:22px;border:1px solid #0002;border-radius:2px}.cell{display:flex;align-items:center;justify-content:center;font-weight:bold;color:#18201c;font-size:clamp(12px,3vw,20px)}.cell span{min-width:20px;text-align:center;border-radius:3px;background:#fffbefc9;font-size:.74em}.empty{background-image:repeating-linear-gradient(45deg,#0000 0px,#0000 9px,#dcd2bf 9px,#dcd2bf 10px)}button,select{font:inherit;color:inherit;border:1px solid #b8aa97;background:#fffcf5;border-radius:5px;min-height:43px;cursor:pointer}button{padding:6px 13px}button:focus-visible,select:focus-visible{outline:3px solid #174e62;outline-offset:2px}button:disabled{cursor:default;opacity:.48}.rack button:disabled{text-decoration:line-through}.commands{justify-content:flex-start;flex-wrap:wrap;padding-top:12px;border-top:1px solid #d2c8b4}.commands .next{background:#28493e;color:white;border-color:#28493e}.note{min-height:2.5em;margin:12px 0 0;color:#384c40}.spool{display:inline-flex;align-items:center;justify-content:center;width:42px;height:46px}.spool i{display:block;height:30px;width:22px;background:repeating-linear-gradient(0deg,#648672 0px,#648672 3px,#9aae8b 3px,#9aae8b 4px);border-block:5px solid #805e3c;box-sizing:content-box}.statusline{font-size:13px;color:#665d53}label select{max-width:100%;padding:3px 6px;text-overflow:ellipsis}header label{font-size:14px}details{margin-top:12px;font-size:14px}summary{cursor:pointer} @media(max-width:410px){.rack{gap:5px}.rack strong{width:58px}.rack button{padding:6px}.swatch{width:18px}.commands{gap:7px}.commands button{padding:6px 10px}label select{max-width:150px}.statusline{font-size:12px}}</style></head>
+<body><main><header><div class="spool" aria-hidden="true"><i></i></div><label>Pattern <select id="level" aria-label="Choose pattern"></select></label></header><div class="titleline"><h1>Ribbonwright</h1></div><p class="intro">Lay each ribbon once to match the pattern. The last ribbon across a square sits on top.</p><div class="boards"><figure><figcaption>Pattern</figcaption><div class="grid" id="target" role="img"></div></figure><figure><figcaption>Your loom</figcaption><div class="grid" id="loom" role="img"></div></figure></div><div class="racks"><div class="rack" id="rows"></div><div class="rack" id="cols"></div></div><div class="commands"><button id="undo">Undo</button><button id="hint">Hint</button><button id="reset">Start over</button><button id="advance" class="next" hidden>Next pattern</button></div><p class="note" id="feedback" role="status"></p><div class="statusline"><span id="count"></span><span id="progress"></span></div><details><summary>Keyboard controls</summary><p>Use number keys for horizontal ribbons and A–D for vertical ribbons. Z undoes a move. All controls also work with Tab and Enter.</p></details></main>
+<script>(function (global) {
+  const levels = [
+    ['First crossing','1a2b'], ['Opposite corners','a2b1'], ['Middle band','1ba2c'],
+    ['Offset','a1b2c3'], ['Folded edge','12ac3b'], ['Spindle','b13ca2'],
+    ['Short end','a12c3b4'], ['Windowpane','1b3a4c2'], ['Saffron border','ab3c1d42'],
+    ['Broken twill','c1a4b2d3'], ['Night shuttle','31b4da2c'], ['Finishing stitch','b3c2d4a1']
+  ].map(([name,key]) => {
+    const strips = [...key];
+    if (new Set(strips).size !== strips.length) throw Error('Repeated strip in '+name);
+    const rows = strips.filter(s=>/\d/.test(s)).sort();
+    const cols = strips.filter(s=>/[a-z]/.test(s)).sort();
+    return {name, strips, rows, cols};
+  });
+  function top(order, row, col) {
+    const a=order.indexOf(row), b=order.indexOf(col);
+    return a<0 && b<0 ? '' : a>b ? row : col;
+  }
+  function canFinish(level, order) {
+    if (new Set(order).size!==order.length || order.some(s=>!level.strips.includes(s))) return false;
+    for (const row of level.rows) for (const col of level.cols) {
+      const upper=top(level.strips,row,col), lower=upper===row?col:row;
+      const ui=order.indexOf(upper), li=order.indexOf(lower);
+      if (ui!==-1 && (li===-1 || li>ui)) return false;
+    }
+    return true;
+  }
+  function matches(level,order) {
+    let result=0;
+    for(const row of level.rows) for(const col of level.cols) if(top(order,row,col)===top(level.strips,row,col)) result++;
+    return result;
+  }
+  function nextHint(level,order) {
+    let keep=order.length;
+    while(keep&&!canFinish(level,order.slice(0,keep))) keep--;
+    if(keep<order.length) return {undo:order.length-keep};
+    return {strip:level.strips.find(s=>!order.includes(s)&&canFinish(level,[...order,s]))||null};
+  }
+  const methods={levels,top,canFinish,matches,nextHint};
+  if(typeof module!=='undefined'&&module.exports) module.exports=methods;
+  else global.WeaveRules=methods;
+})(globalThis);
+</script><script>
+(()=>{'use strict';const {levels,top,canFinish,matches,nextHint}=WeaveRules;const palette={'1':'#d97764','2':'#e0af50','3':'#67a695','4':'#b291bc',a:'#82a6ce',b:'#a57491',c:'#9baa72',d:'#7a94a0'};const $=id=>document.getElementById(id),labels=s=>/\d/.test(s)?s:s.toUpperCase(),orient=s=>/\d/.test(s)?'h':'v';
+let index=0,order=[],won=new Set(),note='';let saveOK=true;
+try{const data=JSON.parse(localStorage.getItem('ribbonwright-v1'));if(data){if(Number.isInteger(data.index)&&levels[data.index])index=data.index;if(Array.isArray(data.order)&&data.order.every(s=>levels[index].strips.includes(s))&&new Set(data.order).size===data.order.length)order=data.order;if(Array.isArray(data.won))won=new Set(data.won.filter(i=>Number.isInteger(i)&&levels[i]));}}catch{saveOK=false}
+function save(){try{localStorage.setItem('ribbonwright-v1',JSON.stringify({index,order,won:[...won]}));}catch{saveOK=false}}
+function lay(s){const lv=levels[index];if(!lv.strips.includes(s)||order.includes(s))return;order.push(s);note='';if(order.length===lv.strips.length&&canFinish(lv,order))won.add(index);save();draw()}
+function go(i){if(!levels[i])return;index=i;order=[];note='';save();draw()}
+function undo(){if(order.length)order.pop();note='';save();draw()}
+function board(el,lv,state,title){el.replaceChildren();el.style.gridTemplateColumns=`repeat(${lv.cols.length},1fr)`;el.style.gridTemplateRows=`repeat(${lv.rows.length},1fr)`;el.style.aspectRatio=lv.cols.length+'/'+lv.rows.length;const description=[];for(const row of lv.rows){const rr=[];for(const col of lv.cols){const s=top(state,row,col);const cell=document.createElement('div');cell.className='cell '+(s?orient(s):'empty');cell.setAttribute('aria-hidden','true');if(s){cell.style.setProperty('--ink',palette[s]);const name=document.createElement('span');name.textContent=labels(s);cell.append(name)}rr.push(s?labels(s):'empty');el.append(cell)}description.push(rr.join(', '))}el.setAttribute('aria-label',title+' from top row to bottom: '+description.join('; '))}
+function rack(el,pieces,name){el.replaceChildren();const head=document.createElement('strong');head.textContent=name;el.append(head);for(const s of pieces){const b=document.createElement('button');b.type='button';b.dataset.piece=s;b.disabled=order.includes(s);b.setAttribute('aria-label','Lay ribbon '+labels(s));const swatch=document.createElement('span');swatch.className='swatch '+orient(s);swatch.style.setProperty('--ink',palette[s]);b.append(swatch,document.createTextNode(labels(s)));b.onclick=()=>lay(s);el.append(b)}}
+function draw(){const lv=levels[index],finished=order.length===lv.strips.length,correct=finished&&canFinish(lv,order);$('level').value=index;board($('target'),lv,lv.strips,'Target');board($('loom'),lv,order,'Your loom');rack($('rows'),lv.rows,'Rows');rack($('cols'),lv.cols,'Columns');$('undo').disabled=!order.length;$('reset').disabled=!order.length;$('hint').disabled=correct;$('advance').hidden=!correct||index===levels.length-1;$('feedback').textContent=note||(correct?(index===levels.length-1?'The last pattern matches. Your loom is complete.':'Every crossing matches.'):(finished?'All ribbons are down. Undo a move or ask for a hint.':'Choose a ribbon to lay.'));$('count').textContent=order.length+' / '+lv.strips.length+' ribbons';$('progress').textContent=won.size+' / '+levels.length+' patterns solved'+(saveOK?'':' · session only')}
+for(let i=0;i<levels.length;i++){const e=document.createElement('option');e.value=i;e.textContent=(i+1)+'. '+levels[i].name;$('level').append(e)}$('level').onchange=e=>go(Number(e.target.value));$('undo').onclick=undo;$('reset').onclick=()=>go(index);$('advance').onclick=()=>go(index+1);$('hint').onclick=()=>{const a=nextHint(levels[index],order);note=a.undo?'Undo '+a.undo+' move'+(a.undo===1?'':'s')+' to recover a possible order.':a.strip?'Ribbon '+labels(a.strip)+' can go below every ribbon that still needs to cross it.':'';draw()};document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||e.target.tagName==='SELECT')return;const s=e.key.toLowerCase();if(s==='z')undo();else if(levels[index].strips.includes(s))lay(s)});draw();
+})();</script></body></html>
