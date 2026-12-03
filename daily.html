@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4efe3"><title>Daily Loom · Ribbonwright</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f4efe3;color:#302c26;font:16px/1.45 'DM Sans','Segoe UI',sans-serif}main{width:min(100%,790px);margin:auto;padding:clamp(14px,4vw,40px)}header,.commands,.titleline,.statusline{display:flex;gap:12px;align-items:center;justify-content:space-between}.titleline{align-items:baseline;margin:14px 0 0}.titleline h1{font:normal clamp(38px,7vw,64px)/1.05 Georgia,serif;letter-spacing:-.055em;margin:0}.intro{max-width:58ch;margin:12px 0 21px}.boards{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,3vw,24px)}figure{margin:0;background:#fffcf4;border:1px solid #d6cbbb;border-radius:6px;padding:clamp(9px,2.2vw,19px)}figcaption{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px;font-weight:700}.grid{display:grid;gap:2px;aspect-ratio:1;background:#ded8c8;border:3px solid #d2c4ab;border-radius:3px;overflow:hidden}.cell,.swatch{background-color:var(--ink,#eae2d3)}.h{background-image:repeating-linear-gradient(0deg,transparent 0px,transparent 3px,#ffffff34 3px,#ffffff34 4px)}.v{background-image:repeating-linear-gradient(90deg,transparent 0px,transparent 3px,#ffffff34 3px,#ffffff34 4px)}.racks{display:grid;gap:9px;margin:18px 0}.rack{display:flex;flex-wrap:wrap;align-items:center;gap:7px}.rack strong{width:70px;font-size:14px}.rack button{display:inline-flex;gap:6px;align-items:center;padding:7px 10px}.swatch{width:22px;height:22px;border:1px solid #0002;border-radius:2px}.cell{display:flex;align-items:center;justify-content:center;font-weight:bold;color:#18201c;font-size:clamp(12px,3vw,20px)}.cell span{min-width:20px;text-align:center;border-radius:3px;background:#fffbefc9;font-size:.74em}.empty{background-image:repeating-linear-gradient(45deg,#0000 0px,#0000 9px,#dcd2bf 9px,#dcd2bf 10px)}button,select{font:inherit;color:inherit;border:1px solid #b8aa97;background:#fffcf5;border-radius:5px;min-height:43px;cursor:pointer}button{padding:6px 13px}button:focus-visible,select:focus-visible{outline:3px solid #174e62;outline-offset:2px}button:disabled{cursor:default;opacity:.48}.rack button:disabled{text-decoration:line-through}.commands{justify-content:flex-start;flex-wrap:wrap;padding-top:12px;border-top:1px solid #d2c8b4}.commands .next{background:#28493e;color:white;border-color:#28493e}.note{min-height:2.5em;margin:12px 0 0;color:#384c40}.spool{display:inline-flex;align-items:center;justify-content:center;width:42px;height:46px}.spool i{display:block;height:30px;width:22px;background:repeating-linear-gradient(0deg,#648672 0px,#648672 3px,#9aae8b 3px,#9aae8b 4px);border-block:5px solid #805e3c;box-sizing:content-box}.statusline{font-size:13px;color:#665d53}label select{max-width:100%;padding:3px 6px;text-overflow:ellipsis}header label{font-size:14px}details{margin-top:12px;font-size:14px}summary{cursor:pointer} @media(max-width:410px){.rack{gap:5px}.rack strong{width:58px}.rack button{padding:6px}.swatch{width:18px}.commands{gap:7px}.commands button{padding:6px 10px}label select{max-width:150px}.statusline{font-size:12px}}
+    .dayline{display:flex;align-items:center;gap:12px;color:#584a38;font-size:14px}
+    .dayline time{font-variant-numeric:tabular-nums} main{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+    header a{color:#344d41;text-underline-offset:3px} .statusline{margin-top:9px;align-items:baseline;gap:12px}
+    .commands button[hidden]{display:none} .rack button{min-width:44px;min-height:44px}
+    @media(max-width:380px){.rack{gap:4px}.rack strong{width:56px}.rack button{padding:5px}}
+  </style>
+</head>
+<body><main>
+  <header><div class="dayline"><div class="spool" aria-hidden="true"><i></i></div><time id="day"></time></div><a href="index.html">Practice patterns</a></header>
+  <div class="titleline"><h1>Daily Loom</h1></div>
+  <p class="intro">Recreate today’s pattern with eight ribbons. At each crossing, the last ribbon you lay sits on top.</p>
+  <div class="boards"><figure><figcaption>Pattern</figcaption><div class="grid" id="target" role="img"></div></figure><figure><figcaption>Your loom</figcaption><div class="grid" id="loom" role="img"></div></figure></div>
+  <div class="racks"><div class="rack" id="rows"><strong>Rows</strong></div><div class="rack" id="cols"><strong>Columns</strong></div></div>
+  <div class="commands"><button id="undo" type="button">Undo</button><button id="hint" type="button">Hint</button><button id="reset" type="button">Start over</button></div>
+  <p class="note" id="feedback" role="status"></p>
+  <div class="statusline"><span id="count"></span><span id="reset-time">New pattern at 00:00 UTC</span></div>
+  <details><summary>Keyboard controls</summary><p>Use 1–4 for rows, A–D for columns, and Z to undo.</p></details>
+</main>
+<script>(function (global) {
+  const levels = [
+    ['First crossing','1a2b'], ['Opposite corners','a2b1'], ['Middle band','1ba2c'],
+    ['Offset','a1b2c3'], ['Folded edge','12ac3b'], ['Spindle','b13ca2'],
+    ['Short end','a12c3b4'], ['Windowpane','1b3a4c2'], ['Saffron border','ab3c1d42'],
+    ['Broken twill','c1a4b2d3'], ['Night shuttle','31b4da2c'], ['Finishing stitch','b3c2d4a1']
+  ].map(([name,key]) => {
+    const strips = [...key];
+    if (new Set(strips).size !== strips.length) throw Error('Repeated strip in '+name);
+    const rows = strips.filter(s=>/\d/.test(s)).sort();
+    const cols = strips.filter(s=>/[a-z]/.test(s)).sort();
+    return {name, strips, rows, cols};
+  });
+  function top(order, row, col) {
+    const a=order.indexOf(row), b=order.indexOf(col);
+    return a<0 && b<0 ? '' : a>b ? row : col;
+  }
+  function canFinish(level, order) {
+    if (new Set(order).size!==order.length || order.some(s=>!level.strips.includes(s))) return false;
+    for (const row of level.rows) for (const col of level.cols) {
+      const upper=top(level.strips,row,col), lower=upper===row?col:row;
+      const ui=order.indexOf(upper), li=order.indexOf(lower);
+      if (ui!==-1 && (li===-1 || li>ui)) return false;
+    }
+    return true;
+  }
+  function matches(level,order) {
+    let result=0;
+    for(const row of level.rows) for(const col of level.cols) if(top(order,row,col)===top(level.strips,row,col)) result++;
+    return result;
+  }
+  function nextHint(level,order) {
+    let keep=order.length;
+    while(keep&&!canFinish(level,order.slice(0,keep))) keep--;
+    if(keep<order.length) return {undo:order.length-keep};
+    return {strip:level.strips.find(s=>!order.includes(s)&&canFinish(level,[...order,s]))||null};
+  }
+  const methods={levels,top,canFinish,matches,nextHint};
+  if(typeof module!=='undefined'&&module.exports) module.exports=methods;
+  else global.WeaveRules=methods;
+})(globalThis);
+</script><script>(function (root) {
+  'use strict';
+
+  const rows = ['1', '2', '3', '4'];
+  const columns = ['a', 'b', 'c', 'd'];
+  const layouts = 2 * 24 * 24;
+  const dayLength = 24 * 60 * 60 * 1000;
+
+  function permutation(items, rank) {
+    const pool = items.slice();
+    const output = [];
+    for (const block of [6, 2, 1, 1]) {
+      const pick = Math.floor(rank / block);
+      output.push(pool.splice(pick, 1)[0]);
+      rank %= block;
+    }
+    return output;
+  }
+
+  function puzzleFor(day) {
+    const slot = ((day % layouts) + layouts) % layouts;
+    // A coprime stride walks all 1,152 designs before a target repeats.
+    const rank = (slot * 347 + 79) % layouts;
+    const rowOrder = permutation(rows, Math.floor(rank / 48));
+    const columnOrder = permutation(columns, Math.floor(rank / 2) % 24);
+    const strips = [];
+    for (let i = 0; i < rows.length; i++) {
+      if (rank % 2) strips.push(columnOrder[i], rowOrder[i]);
+      else strips.push(rowOrder[i], columnOrder[i]);
+    }
+    // Each adjacent pair crosses, so its visible top fixes that pair's order.
+    return { day, rows, cols: columns, strips };
+  }
+
+  function validOrder(order, puzzle) {
+    return Array.isArray(order) && order.length <= puzzle.strips.length &&
+      new Set(order).size === order.length && order.every(strip => puzzle.strips.includes(strip));
+  }
+
+  const api = { layouts, dayLength, puzzleFor, validOrder };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.DailyLoom = api;
+})(globalThis);
+</script>
+<script>
+(() => {
+  'use strict';
+  const { top, canFinish, nextHint } = WeaveRules;
+  const { puzzleFor, validOrder, dayLength } = DailyLoom;
+  const colors = {'1':'#d97764','2':'#e0af50','3':'#67a695','4':'#b291bc',a:'#82a6ce',b:'#a57491',c:'#9baa72',d:'#7a94a0'};
+  const get = id => document.getElementById(id);
+  const dayFormatter = new Intl.DateTimeFormat('en', {day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+  const storageKey = 'ribbonwright-daily-v1';
+  let puzzle, midnightTimer, order = [], note = '';
+  function shape(strip) { return /\d/.test(strip) ? 'h' : 'v'; }
+
+  function renderBoard(id, pieces, name) {
+    const board = get(id), description = [];
+    board.replaceChildren();
+    board.style.gridTemplateColumns = 'repeat(4,1fr)';
+    board.style.gridTemplateRows = 'repeat(4,1fr)';
+    for (const row of puzzle.rows) {
+      const line = [];
+      for (const col of puzzle.cols) {
+        const strip = top(pieces, row, col);
+        const cell = document.createElement('div');
+        cell.className = 'cell ' + (strip ? shape(strip) : 'empty');
+        cell.setAttribute('aria-hidden','true');
+        if (strip) {
+          cell.style.setProperty('--ink', colors[strip]);
+          const badge = document.createElement('span');
+          badge.textContent = strip.toUpperCase();
+          cell.append(badge);
+        }
+        line.push(strip.toUpperCase() || 'empty');
+        board.append(cell);
+      }
+      description.push(line.join(', '));
+    }
+    board.setAttribute('aria-label', name + ' from top row to bottom: ' + description.join('; '));
+  }
+
+  function draw() {
+    renderBoard('loom', order, 'Your loom');
+    for (const button of document.querySelectorAll('[data-piece]')) button.disabled = order.includes(button.dataset.piece);
+    const full = order.length === puzzle.strips.length;
+    const solved = full && canFinish(puzzle, order);
+    get('undo').disabled = get('reset').disabled = !order.length;
+    get('hint').disabled = solved;
+    get('count').textContent = `${order.length} / 8 ribbons`;
+    get('feedback').textContent = note || (solved ? 'Every crossing matches. Daily Loom solved!' : full ? 'One or more crossings differ. Undo a move or ask for a hint.' : 'Choose a ribbon to lay.');
+  }
+
+  function persist() {
+    try { localStorage.setItem(storageKey, JSON.stringify({day:puzzle.day, order})); } catch { /* Play still works with storage disabled. */ }
+  }
+
+  function syncDate() {
+    const now = Date.now(), day = Math.floor(now / dayLength);
+    clearTimeout(midnightTimer);
+    midnightTimer = setTimeout(syncDate, (day + 1) * dayLength - now + 20);
+    if (puzzle && puzzle.day === day) return;
+    puzzle = puzzleFor(day);
+    order = [];
+    note = '';
+    try {
+      const state = JSON.parse(localStorage.getItem(storageKey));
+      if (state && state.day === day && validOrder(state.order, puzzle)) order = state.order;
+    } catch { /* A fresh puzzle can start without a saved attempt. */ }
+    const date = new Date(day * dayLength);
+    get('day').dateTime = date.toISOString().slice(0,10);
+    get('day').textContent = dayFormatter.format(date);
+    renderBoard('target', puzzle.strips, 'Target');
+    draw();
+  }
+
+  function lay(strip) {
+    syncDate();
+    if (!puzzle.strips.includes(strip) || order.includes(strip)) return;
+    order.push(strip);
+    note = '';
+    persist();
+    draw();
+  }
+
+  function undo() {
+    syncDate();
+    order.pop();
+    note = '';
+    persist();
+    draw();
+  }
+
+  for (const strip of '1234abcd') {
+    const button = document.createElement('button'), swatch = document.createElement('span');
+    button.type = 'button'; button.dataset.piece = strip;
+    button.setAttribute('aria-label', 'Lay ribbon ' + strip.toUpperCase());
+    swatch.className = 'swatch ' + shape(strip); swatch.style.setProperty('--ink', colors[strip]);
+    button.append(swatch, document.createTextNode(strip.toUpperCase()));
+    button.addEventListener('click', () => lay(strip));
+    get(shape(strip) === 'h' ? 'rows' : 'cols').append(button);
+  }
+  get('undo').addEventListener('click', undo);
+  get('reset').addEventListener('click', () => { syncDate(); order = []; note = ''; persist(); draw(); });
+  get('hint').addEventListener('click', () => {
+    syncDate();
+    const hint = nextHint(puzzle, order);
+    note = hint.undo ? `Undo ${hint.undo} ${hint.undo === 1 ? 'move' : 'moves'} to recover a possible order.` : hint.strip ? `Lay ribbon ${hint.strip.toUpperCase()} next.` : '';
+    draw();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+    const key = event.key.toLowerCase();
+    if (key === 'z') undo();
+    else if ('1234abcd'.includes(key) && key.length === 1) lay(key);
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncDate(); });
+  window.addEventListener('pageshow', syncDate);
+  syncDate();
+})();
+</script></body></html>
